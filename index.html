@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Viiden hengen onnenpyörä omilla kuvilla ja ääniefekteillä. Lisää osallistujien nimet ja kuvat, pyöräytä pyörää ja arvo voittaja selaimessa.">
+  <meta name="theme-color" content="#FAF6F0">
+  <title>Onnenpyörä — Viiden hengen arvontapyörä</title>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231E1916'/%3E%3Cpath d='M32 32 L32 6 A26 26 0 0 1 56.7 24 Z' fill='%23C8553D'/%3E%3Cpath d='M32 32 L56.7 24 A26 26 0 0 1 47.3 53 Z' fill='%232A7B76'/%3E%3Cpath d='M32 32 L47.3 53 A26 26 0 0 1 16.7 53 Z' fill='%23D99B26'/%3E%3Cpath d='M32 32 L16.7 53 A26 26 0 0 1 7.3 24 Z' fill='%233B5F8A'/%3E%3Cpath d='M32 32 L7.3 24 A26 26 0 0 1 32 6 Z' fill='%238E3B5E'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23FAF6F0' stroke='%23C8923A' stroke-width='2.5'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-block">
+          <h1 class="site-title">Onnenpyörä</h1>
+          <p class="site-subtitle">Viiden hengen arvontapyörä omilla kuvilla</p>
+        </div>
+
+        <div class="audio-bar" role="group" aria-label="Ääniasetukset">
+          <button
+            type="button"
+            id="mute-btn"
+            class="icon-control-btn"
+            aria-pressed="false"
+            aria-label="Mykistä äänet"
+            title="Mykistä äänet"
+          >
+            <svg class="icon icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg class="icon icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="22" y1="9" x2="16" y2="15"></line>
+              <line x1="16" y1="9" x2="22" y2="15"></line>
+            </svg>
+            <span class="audio-btn-label" id="mute-btn-label">Äänet</span>
+          </button>
+
+          <label class="volume-wrap" for="volume-slider">
+            <span class="sr-only">Äänenvoimakkuus</span>
+            <input
+              type="range"
+              id="volume-slider"
+              class="volume-slider"
+              min="0"
+              max="100"
+              step="1"
+              value="72"
+              aria-label="Äänenvoimakkuus"
+            >
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-stage">
+      <!-- Left Column: Wheel Centerpiece & Controls -->
+      <section class="wheel-column" aria-label="Onnenpyörä">
+        <div class="wheel-stage-frame">
+          <div class="wheel-canvas-wrap" id="wheel-canvas-wrap">
+            <canvas
+              id="wheel-canvas"
+              class="wheel-canvas"
+              width="600"
+              height="600"
+              role="img"
+              aria-label="Viiden hengen onnenpyörä. Napsauta pyöräyttääksesi."
+            ></canvas>
+          </div>
+
+          <div class="spin-controls">
+            <button type="button" id="spin-btn" class="spin-primary-btn">
+              <svg class="icon spin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                <polyline points="21 3 21 9 15 9"></polyline>
+              </svg>
+              <span id="spin-btn-label">Pyöräytä!</span>
+            </button>
+
+            <p id="wheel-status" class="wheel-status" aria-live="polite">
+              Klikkaa pyörää tai paina välilyöntiä
+            </p>
+          </div>
+        </div>
+
+        <!-- Recent Winners History Strip -->
+        <section class="history-strip" aria-labelledby="history-heading">
+          <div class="history-header">
+            <h2 id="history-heading" class="history-title">Viimeisimmät arvonnat</h2>
+            <button
+              type="button"
+              id="clear-history-btn"
+              class="subtle-text-btn"
+              hidden
+            >
+              <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+              </svg>
+              <span>Tyhjennä</span>
+            </button>
+          </div>
+
+          <div id="history-content" class="history-content">
+            <p id="history-empty" class="history-empty">
+              Ei vielä arvontoja — pyöräytä ensimmäinen kierros.
+            </p>
+            <ol id="history-list" class="history-list" aria-label="Viimeisimmät voittajat" hidden></ol>
+          </div>
+        </section>
+      </section>
+
+      <!-- Right Column: Editorial 5-Person Participant Panel -->
+      <section class="participants-column" aria-labelledby="participants-heading">
+        <div class="participants-panel" id="participants-panel">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <h2 id="participants-heading" class="panel-title">Osallistujat</h2>
+              <span class="panel-count" aria-label="Viisi osallistujaa">5 hlö</span>
+            </div>
+
+            <button
+              type="button"
+              id="reset-defaults-btn"
+              class="subtle-text-btn"
+              title="Palauta oletusnimet ja -kuvat"
+            >
+              <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                <polyline points="3 3 3 8 8 8"></polyline>
+              </svg>
+              <span>Palauta oletukset</span>
+            </button>
+          </div>
+
+          <p class="panel-hint">
+            Muokkaa nimiä tai vaihda jokaiselle oma kuva napauttamalla tai pudottamalla kuva riville.
+          </p>
+
+          <ul id="participants-list" class="participants-list" aria-label="Osallistujien muokkauslista">
+            <!-- Rendered by app.js -->
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p class="footer-note">
+        Muutokset tallentuvat automaattisesti selaimeesi. Kaikki kuvat käsitellään paikallisesti omalla laitteellasi.
+      </p>
+    </footer>
+  </div>
+
+  <!-- Winner Celebration Modal -->
+  <div
+    id="winner-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="winner-title"
+    aria-describedby="winner-subtitle"
+    hidden
+  >
+    <div class="modal-confetti" id="modal-confetti" aria-hidden="true"></div>
+
+    <div class="winner-dialog" id="winner-dialog">
+      <button
+        type="button"
+        id="winner-close-icon"
+        class="modal-close-icon"
+        aria-label="Sulje voittajanäkymä"
+        title="Sulje"
+      >
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="winner-crest" aria-hidden="true">
+        <svg class="icon icon-crest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+      </div>
+
+      <div class="winner-portrait-wrap" id="winner-portrait-wrap">
+        <img id="winner-image" class="winner-image" src="" alt="" width="144" height="144">
+      </div>
+
+      <h2 id="winner-title" class="winner-title">Voittaja on Henkilö 1!</h2>
+      <p id="winner-subtitle" class="winner-subtitle">Onnea kierroksen voittajalle — kaikki viisi pysyvät mukana seuraavallakin kierroksella.</p>
+
+      <div class="winner-actions">
+        <button type="button" id="winner-spin-again-btn" class="spin-primary-btn winner-primary-btn">
+          <svg class="icon spin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+          <span>Pyöräytä uudelleen</span>
+        </button>
+
+        <button type="button" id="winner-close-btn" class="secondary-btn">
+          Sulje
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Toast Notification Region -->
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="audio.js"></script>
+  <script src="wheel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
