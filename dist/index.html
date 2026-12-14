@@ -1294,7 +1294,7 @@ img {
 }
 
 .winner-title {
-  margin: 0 0 0.45rem;
+  margin: 0 0 1.5rem;
   font-family: var(--font-display);
   font-size: clamp(1.5rem, 4vw, 1.95rem);
   font-weight: 650;
@@ -1304,14 +1304,6 @@ img {
   text-wrap: balance;
   max-width: 100%;
   overflow-wrap: anywhere;
-}
-
-.winner-subtitle {
-  margin: 0 0 1.5rem;
-  font-size: 0.92rem;
-  color: var(--ink-secondary);
-  max-width: 32ch;
-  text-wrap: pretty;
 }
 
 .winner-actions {
@@ -1778,7 +1770,6 @@ img {
     role="dialog"
     aria-modal="true"
     aria-labelledby="winner-title"
-    aria-describedby="winner-subtitle"
     hidden
   >
     <div class="modal-confetti" id="modal-confetti" aria-hidden="true"></div>
@@ -1808,7 +1799,6 @@ img {
       </div>
 
       <h2 id="winner-title" class="winner-title">Voittaja on Henkilö 1!</h2>
-      <p id="winner-subtitle" class="winner-subtitle">Onnea kierroksen voittajalle — kaikki viisi pysyvät mukana seuraavallakin kierroksella.</p>
 
       <div class="winner-actions">
         <button type="button" id="winner-spin-again-btn" class="spin-primary-btn winner-primary-btn">
@@ -4255,7 +4245,6 @@ img {
     winnerPortraitWrap: document.getElementById('winner-portrait-wrap'),
     winnerImage: document.getElementById('winner-image'),
     winnerTitle: document.getElementById('winner-title'),
-    winnerSubtitle: document.getElementById('winner-subtitle'),
     winnerSpinAgainBtn: document.getElementById('winner-spin-again-btn'),
     winnerCloseBtn: document.getElementById('winner-close-btn'),
     winnerCloseIcon: document.getElementById('winner-close-icon'),
@@ -5348,8 +5337,6 @@ img {
     if (!dom.winnerModal || !winner) return;
 
     dom.winnerTitle.textContent = 'Voittaja on ' + winner.name + '!';
-    dom.winnerSubtitle.textContent =
-      'Onnea kierroksen voittajalle — kaikki viisi pysyvät mukana seuraavallakin kierroksella.';
 
     dom.winnerImage.dataset.fallbackApplied = '0';
     dom.winnerImage.src = winner.image;
@@ -5478,8 +5465,7 @@ img {
     renderHistory();
 
     if (dom.wheelStatus) {
-      dom.wheelStatus.textContent =
-        'Viimeisin voittaja: ' + winner.name + ' — kaikki 5 pysyvät pyörässä.';
+      dom.wheelStatus.textContent = 'Viimeisin voittaja: ' + winner.name;
     }
 
     if (state.modalTimer) {

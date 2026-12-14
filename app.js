@@ -89,7 +89,6 @@
     winnerPortraitWrap: document.getElementById('winner-portrait-wrap'),
     winnerImage: document.getElementById('winner-image'),
     winnerTitle: document.getElementById('winner-title'),
-    winnerSubtitle: document.getElementById('winner-subtitle'),
     winnerSpinAgainBtn: document.getElementById('winner-spin-again-btn'),
     winnerCloseBtn: document.getElementById('winner-close-btn'),
     winnerCloseIcon: document.getElementById('winner-close-icon'),
@@ -1182,8 +1181,6 @@
     if (!dom.winnerModal || !winner) return;
 
     dom.winnerTitle.textContent = 'Voittaja on ' + winner.name + '!';
-    dom.winnerSubtitle.textContent =
-      'Onnea kierroksen voittajalle — kaikki viisi pysyvät mukana seuraavallakin kierroksella.';
 
     dom.winnerImage.dataset.fallbackApplied = '0';
     dom.winnerImage.src = winner.image;
@@ -1312,8 +1309,7 @@
     renderHistory();
 
     if (dom.wheelStatus) {
-      dom.wheelStatus.textContent =
-        'Viimeisin voittaja: ' + winner.name + ' — kaikki 5 pysyvät pyörässä.';
+      dom.wheelStatus.textContent = 'Viimeisin voittaja: ' + winner.name;
     }
 
     if (state.modalTimer) {
