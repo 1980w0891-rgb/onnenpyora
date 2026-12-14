@@ -122,9 +122,9 @@
         </section>
       </section>
 
-      <!-- Right Column: Editorial 5-Person Participant Panel -->
-      <section class="participants-column" aria-labelledby="participants-heading">
-        <div class="participants-panel" id="participants-panel">
+      <!-- Right Column: Editorial 5-Person Participant & Scoreboard Panels -->
+      <div class="participants-column">
+        <section class="participants-panel" id="participants-panel" aria-labelledby="participants-heading">
           <div class="panel-header">
             <div class="panel-title-group">
               <h2 id="participants-heading" class="panel-title">Osallistujat</h2>
@@ -152,8 +152,35 @@
           <ul id="participants-list" class="participants-list" aria-label="Osallistujien muokkauslista">
             <!-- Rendered by app.js -->
           </ul>
-        </div>
-      </section>
+        </section>
+
+        <section class="scoreboard-panel" id="scoreboard-panel" aria-labelledby="scoreboard-heading">
+          <div class="scoreboard-header">
+            <div class="panel-title-group">
+              <h2 id="scoreboard-heading" class="panel-title">Tulostaulu</h2>
+              <span id="scoreboard-total" class="panel-count" aria-live="polite">0 kierrosta</span>
+            </div>
+
+            <button
+              type="button"
+              id="reset-scores-btn"
+              class="subtle-text-btn"
+              title="Nollaa tulostaulun pisteet"
+              disabled
+            >
+              <svg class="icon icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                <polyline points="3 3 3 8 8 8"></polyline>
+              </svg>
+              <span>Nollaa tulokset</span>
+            </button>
+          </div>
+
+          <ol id="scoreboard-list" class="scoreboard-list" aria-label="Osallistujien sijoitukset ja voitot">
+            <!-- Rendered by app.js -->
+          </ol>
+        </section>
+      </div>
     </main>
 
     <footer class="site-footer">

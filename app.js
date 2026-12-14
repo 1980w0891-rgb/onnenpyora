@@ -42,6 +42,7 @@
   const STORAGE_KEYS = {
     participants: 'onnenpyora_participants_v2',
     history: 'onnenpyora_history_v2',
+    scores: 'onnenpyora_scores_v1',
     audio: 'onnenpyora_audio_v1'
   };
 
@@ -53,11 +54,13 @@
   const state = {
     participants: [],
     history: [],
+    scores: {},
     isSpinning: false,
     lastWinnerIndex: null,
     muted: false,
     volume: 0.72,
     modalTimer: null,
+    scorePulseTimer: null,
     audioUnlocked: false
   };
 
@@ -74,6 +77,10 @@
     participantsPanel: document.getElementById('participants-panel'),
     participantsList: document.getElementById('participants-list'),
     resetDefaultsBtn: document.getElementById('reset-defaults-btn'),
+    scoreboardPanel: document.getElementById('scoreboard-panel'),
+    scoreboardTotal: document.getElementById('scoreboard-total'),
+    scoreboardList: document.getElementById('scoreboard-list'),
+    resetScoresBtn: document.getElementById('reset-scores-btn'),
     historyEmpty: document.getElementById('history-empty'),
     historyList: document.getElementById('history-list'),
     clearHistoryBtn: document.getElementById('clear-history-btn'),
@@ -93,6 +100,7 @@
   let wheelEngine = null;
   let supportsWebpExport = null;
   let resizeRafId = null;
+  const lastScoreBarWidths = {};
 
   /* ========================================================================
      Safe Helpers: Audio, Storage, Fallbacks & Toasts
@@ -187,6 +195,11 @@
         '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>' +
         '<polyline points="17 8 12 3 7 8"></polyline>' +
         '<line x1="12" y1="3" x2="12" y2="15"></line>';
+    } else if (type === 'crown') {
+      svg.setAttribute('class', 'scoreboard-crown');
+      svg.innerHTML =
+        '<path d="M3 19h18"></path>' +
+        '<path d="M3.5 16L2 7l5.5 4L12 5l4.5 6L22 7l-1.5 9H3.5z"></path>';
     }
     return svg;
   }
@@ -230,6 +243,30 @@
     });
   }
 
+  function createEmptyScores() {
+    const scores = {};
+    DEFAULT_PARTICIPANTS.forEach(function (p) {
+      scores[p.id] = { wins: 0, lastWinAt: 0 };
+    });
+    return scores;
+  }
+
+  function getScoreEntry(participantId) {
+    const entry = state.scores && state.scores[participantId];
+    if (!entry || typeof entry !== 'object') {
+      return { wins: 0, lastWinAt: 0 };
+    }
+    const wins = Number.isFinite(entry.wins) && entry.wins > 0 ? Math.floor(entry.wins) : 0;
+    const lastWinAt = Number.isFinite(entry.lastWinAt) && entry.lastWinAt > 0 ? entry.lastWinAt : 0;
+    return { wins: wins, lastWinAt: lastWinAt };
+  }
+
+  function getTotalSpins() {
+    return state.participants.reduce(function (sum, participant) {
+      return sum + getScoreEntry(participant.id).wins;
+    }, 0);
+  }
+
   function loadState() {
     const defaults = cloneDefaults();
     const savedParticipants = safeStorageGet(STORAGE_KEYS.participants);
@@ -270,6 +307,22 @@
       state.history = [];
     }
 
+    const emptyScores = createEmptyScores();
+    const savedScores = safeStorageGet(STORAGE_KEYS.scores);
+    if (savedScores && typeof savedScores === 'object' && !Array.isArray(savedScores)) {
+      DEFAULT_PARTICIPANTS.forEach(function (p) {
+        const raw = savedScores[p.id] || savedScores[String(p.id)];
+        if (!raw || typeof raw !== 'object') return;
+        const wins = Number(raw.wins);
+        const lastWinAt = Number(raw.lastWinAt);
+        emptyScores[p.id] = {
+          wins: Number.isFinite(wins) && wins > 0 ? Math.floor(wins) : 0,
+          lastWinAt: Number.isFinite(lastWinAt) && lastWinAt > 0 ? lastWinAt : 0
+        };
+      });
+    }
+    state.scores = emptyScores;
+
     const savedAudio = safeStorageGet(STORAGE_KEYS.audio);
     if (savedAudio && typeof savedAudio === 'object') {
       if (typeof savedAudio.muted === 'boolean') {
@@ -294,6 +347,19 @@
 
   function persistHistory() {
     safeStorageSet(STORAGE_KEYS.history, state.history);
+  }
+
+  function persistScores() {
+    safeStorageSet(STORAGE_KEYS.scores, state.scores);
+  }
+
+  function recordWinnerScore(participantId, timestamp) {
+    const current = getScoreEntry(participantId);
+    state.scores[participantId] = {
+      wins: current.wins + 1,
+      lastWinAt: timestamp || Date.now()
+    };
+    persistScores();
   }
 
   function persistAudio() {
@@ -433,6 +499,7 @@
         syncWheelParticipants();
         updateParticipantRowDom(index);
         renderHistory();
+        renderScoreboard();
         ensureAudioUnlocked();
         audioCall('playPhotoAdded');
         showToast('Kuva päivitetty: ' + participant.name);
@@ -623,6 +690,7 @@
         resetPhotoBtn.setAttribute('aria-label', 'Palauta oletuskuva: ' + participant.name);
         syncWheelParticipants();
         persistParticipants();
+        renderScoreboard();
       });
 
       nameInput.addEventListener('blur', function () {
@@ -636,6 +704,7 @@
         resetPhotoBtn.setAttribute('aria-label', 'Palauta oletuskuva: ' + finalName);
         syncWheelParticipants();
         persistParticipants();
+        renderScoreboard();
       });
 
       nameWrap.appendChild(dot);
@@ -682,6 +751,7 @@
         syncWheelParticipants();
         updateParticipantRowDom(index);
         renderHistory();
+        renderScoreboard();
         showToast('Oletuskuva palautettu: ' + participant.name);
       });
 
@@ -776,11 +846,225 @@
     if (dom.clearHistoryBtn) {
       dom.clearHistoryBtn.disabled = locked;
     }
+    if (dom.resetScoresBtn) {
+      dom.resetScoresBtn.disabled = locked || getTotalSpins() === 0;
+    }
     if (dom.participantsList) {
       const controls = dom.participantsList.querySelectorAll('button, input[type="text"]');
       controls.forEach(function (el) {
         el.disabled = locked;
       });
+    }
+  }
+
+  /* ========================================================================
+     Scoreboard / Leaderboard ("Tulostaulu")
+     ======================================================================== */
+
+  function formatTotalSpins(count) {
+    return count === 1 ? '1 kierros' : count + ' kierrosta';
+  }
+
+  function formatWinCount(wins) {
+    if (wins <= 0) return '0';
+    return wins === 1 ? '1 voitto' : wins + ' voittoa';
+  }
+
+  function renderScoreboard(options) {
+    if (!dom.scoreboardList) return;
+
+    const opts = options && typeof options === 'object' ? options : {};
+    const highlightParticipantId =
+      typeof opts.highlightParticipantId === 'number' ? opts.highlightParticipantId : null;
+
+    const totalSpins = getTotalSpins();
+
+    if (dom.scoreboardTotal) {
+      dom.scoreboardTotal.textContent = formatTotalSpins(totalSpins);
+    }
+
+    if (dom.resetScoresBtn) {
+      dom.resetScoresBtn.disabled = state.isSpinning || totalSpins === 0;
+    }
+
+    const entries = state.participants.map(function (participant) {
+      const score = getScoreEntry(participant.id);
+      return {
+        participant: participant,
+        wins: score.wins,
+        lastWinAt: score.lastWinAt
+      };
+    });
+
+    // Sort: wins desc -> most recent win timestamp desc -> participant id asc
+    entries.sort(function (a, b) {
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      if (b.lastWinAt !== a.lastWinAt) return b.lastWinAt - a.lastWinAt;
+      return a.participant.id - b.participant.id;
+    });
+
+    const maxWins = entries.length > 0 ? entries[0].wins : 0;
+    let prevWins = null;
+    let prevRank = 1;
+
+    const ranked = entries.map(function (entry, idx) {
+      let rank;
+      if (entry.wins > 0 && prevWins === entry.wins) {
+        rank = prevRank;
+      } else {
+        rank = idx + 1;
+      }
+      prevWins = entry.wins;
+      prevRank = rank;
+
+      return {
+        participant: entry.participant,
+        wins: entry.wins,
+        rank: rank,
+        isLeader: entry.wins > 0 && rank === 1
+      };
+    });
+
+    if (state.scorePulseTimer) {
+      window.clearTimeout(state.scorePulseTimer);
+      state.scorePulseTimer = null;
+    }
+
+    dom.scoreboardList.innerHTML = '';
+
+    const reduceMotion = prefersReducedMotion();
+    const pendingBarAnimations = [];
+    let pulsedRow = null;
+
+    ranked.forEach(function (item) {
+      const p = item.participant;
+      const pct = totalSpins > 0 ? Math.round((item.wins / totalSpins) * 100) : 0;
+      const barWidthPct = maxWins > 0 ? Math.round((item.wins / maxWins) * 1000) / 10 : 0;
+
+      const li = document.createElement('li');
+      li.id = 'scoreboard-row-' + p.id;
+      li.className = 'scoreboard-row';
+      li.dataset.participantId = String(p.id);
+      li.style.setProperty('--row-color', p.color);
+
+      if (item.isLeader) {
+        li.classList.add('is-leader');
+      }
+      if (highlightParticipantId !== null && p.id === highlightParticipantId) {
+        li.classList.add('is-just-scored');
+        pulsedRow = li;
+      }
+
+      // Rank badge column
+      const rankBadge = document.createElement('div');
+      rankBadge.className = 'scoreboard-rank';
+      rankBadge.setAttribute(
+        'aria-label',
+        item.isLeader ? 'Sija 1, johdossa' : 'Sija ' + item.rank
+      );
+
+      if (item.isLeader) {
+        rankBadge.appendChild(createSvgElement('crown'));
+      }
+
+      const rankNum = document.createElement('span');
+      rankNum.textContent = String(item.rank);
+      rankBadge.appendChild(rankNum);
+      li.appendChild(rankBadge);
+
+      // Identity, stats & slim horizontal bar meter column
+      const body = document.createElement('div');
+      body.className = 'scoreboard-body';
+
+      const topRow = document.createElement('div');
+      topRow.className = 'scoreboard-top';
+
+      const person = document.createElement('div');
+      person.className = 'scoreboard-person';
+
+      const avatarImg = document.createElement('img');
+      avatarImg.className = 'scoreboard-avatar';
+      avatarImg.width = 28;
+      avatarImg.height = 28;
+      avatarImg.alt = '';
+      avatarImg.src = p.image;
+      attachFallbackErrorHandler(avatarImg, p);
+
+      const dot = document.createElement('span');
+      dot.className = 'scoreboard-dot';
+      dot.setAttribute('aria-hidden', 'true');
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'scoreboard-name';
+      nameSpan.textContent = p.name;
+
+      person.appendChild(avatarImg);
+      person.appendChild(dot);
+      person.appendChild(nameSpan);
+
+      const stats = document.createElement('div');
+      stats.className = 'scoreboard-stats';
+
+      const winsSpan = document.createElement('span');
+      winsSpan.className = 'scoreboard-wins' + (item.wins === 0 ? ' is-zero' : '');
+      winsSpan.textContent = formatWinCount(item.wins);
+
+      const sepSpan = document.createElement('span');
+      sepSpan.className = 'scoreboard-sep';
+      sepSpan.setAttribute('aria-hidden', 'true');
+      sepSpan.textContent = '·';
+
+      const pctSpan = document.createElement('span');
+      pctSpan.className = 'scoreboard-pct';
+      pctSpan.textContent = pct + ' %';
+
+      stats.appendChild(winsSpan);
+      stats.appendChild(sepSpan);
+      stats.appendChild(pctSpan);
+
+      topRow.appendChild(person);
+      topRow.appendChild(stats);
+
+      const barTrack = document.createElement('div');
+      barTrack.className = 'scoreboard-bar-track';
+      barTrack.setAttribute('aria-hidden', 'true');
+
+      const barFill = document.createElement('span');
+      barFill.className = 'scoreboard-bar-fill';
+
+      const prevWidth = lastScoreBarWidths[p.id];
+      if (!reduceMotion && typeof prevWidth === 'number' && prevWidth !== barWidthPct) {
+        barFill.style.width = prevWidth + '%';
+        pendingBarAnimations.push({ el: barFill, target: barWidthPct });
+      } else {
+        barFill.style.width = barWidthPct + '%';
+      }
+      lastScoreBarWidths[p.id] = barWidthPct;
+
+      barTrack.appendChild(barFill);
+
+      body.appendChild(topRow);
+      body.appendChild(barTrack);
+      li.appendChild(body);
+
+      dom.scoreboardList.appendChild(li);
+    });
+
+    if (pendingBarAnimations.length > 0 && typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(function () {
+        pendingBarAnimations.forEach(function (anim) {
+          anim.el.style.width = anim.target + '%';
+        });
+      });
+    }
+
+    if (pulsedRow) {
+      state.scorePulseTimer = window.setTimeout(function () {
+        state.scorePulseTimer = null;
+        if (pulsedRow) {
+          pulsedRow.classList.remove('is-just-scored');
+        }
+      }, 1350);
     }
   }
 
@@ -1008,12 +1292,18 @@
 
     audioCall('playWinFanfare');
 
+    const now = Date.now();
+
+    // Record win on persistent scoreboard ("Tulostaulu")
+    recordWinnerScore(winner.id, now);
+    renderScoreboard({ highlightParticipantId: winner.id });
+
     // Record in persistent recent winners history
     state.history.unshift({
       participantId: winner.id,
       name: winner.name,
       color: winner.color,
-      timestamp: Date.now()
+      timestamp: now
     });
     if (state.history.length > MAX_HISTORY_ITEMS) {
       state.history = state.history.slice(0, MAX_HISTORY_ITEMS);
@@ -1122,12 +1412,26 @@
         }
         syncWheelParticipants();
         renderParticipantsList();
+        renderScoreboard();
         renderHistory();
 
         if (dom.wheelStatus) {
           dom.wheelStatus.textContent = 'Klikkaa pyörää tai paina välilyöntiä';
         }
         showToast('Oletusnimet ja -kuvat palautettu.');
+      });
+    }
+
+    if (dom.resetScoresBtn) {
+      dom.resetScoresBtn.addEventListener('click', function () {
+        if (state.isSpinning || getTotalSpins() === 0) return;
+        ensureAudioUnlocked();
+        audioCall('playUiClick');
+
+        state.scores = createEmptyScores();
+        persistScores();
+        renderScoreboard();
+        showToast('Tulostaulu nollattu.');
       });
     }
 
@@ -1210,6 +1514,7 @@
     syncAudioUi();
     bindAudioControls();
     renderParticipantsList();
+    renderScoreboard();
     renderHistory();
     initWheel();
     bindGlobalEvents();

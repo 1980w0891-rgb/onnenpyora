@@ -575,6 +575,9 @@ img {
 
 .participants-column {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
 .participants-panel {
@@ -602,6 +605,8 @@ img {
   display: flex;
   align-items: baseline;
   gap: 0.55rem;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .panel-title {
@@ -870,6 +875,241 @@ img {
   background: var(--bg-parchment);
   border-color: var(--line);
   color: var(--ink);
+}
+
+/* ==========================================================================
+   Scoreboard / Leaderboard Panel ("Tulostaulu")
+   ========================================================================== */
+
+.scoreboard-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+}
+
+.scoreboard-header {
+  padding: 1.05rem 1.25rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.scoreboard-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.scoreboard-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.68rem 1.25rem;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  transition: background-color 220ms var(--ease-out);
+}
+
+.scoreboard-row:hover {
+  background: var(--surface-hover);
+}
+
+.scoreboard-row.is-leader {
+  background: rgba(200, 146, 58, 0.085);
+}
+
+.scoreboard-row.is-leader:hover {
+  background: rgba(200, 146, 58, 0.125);
+}
+
+.scoreboard-row.is-just-scored {
+  animation: scoreboardRowPulse 1.25s var(--ease-out);
+}
+
+.scoreboard-row.is-just-scored .scoreboard-wins {
+  animation: scoreCountPop 420ms var(--ease-spring);
+}
+
+@keyframes scoreboardRowPulse {
+  0% {
+    background-color: rgba(200, 146, 58, 0.28);
+  }
+  45% {
+    background-color: rgba(200, 146, 58, 0.18);
+  }
+  100% {
+    background-color: rgba(200, 146, 58, 0.085);
+  }
+}
+
+.scoreboard-row:not(.is-leader).is-just-scored {
+  animation-name: scoreboardRowPulseNeutral;
+}
+
+@keyframes scoreboardRowPulseNeutral {
+  0% {
+    background-color: rgba(200, 146, 58, 0.24);
+  }
+  45% {
+    background-color: rgba(200, 146, 58, 0.12);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes scoreCountPop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.12);
+    color: var(--brass-deep);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.scoreboard-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 34px;
+  height: 26px;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-size: 0.8rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  line-height: 1;
+}
+
+.scoreboard-row.is-leader .scoreboard-rank {
+  background: var(--brass-tint);
+  border-color: var(--brass-border);
+  color: var(--brass-deep);
+}
+
+.scoreboard-crown {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--brass-deep);
+}
+
+.scoreboard-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.scoreboard-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.scoreboard-person {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.scoreboard-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--row-color, var(--brass));
+  background: var(--bg-parchment);
+  flex-shrink: 0;
+}
+
+.scoreboard-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--row-color, var(--brass));
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(30, 25, 22, 0.14);
+}
+
+.scoreboard-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.scoreboard-stats {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.scoreboard-wins {
+  display: inline-block;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--ink);
+  transform-origin: right center;
+}
+
+.scoreboard-wins.is-zero {
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.scoreboard-sep {
+  font-size: 0.78rem;
+  color: var(--line-strong);
+  user-select: none;
+}
+
+.scoreboard-pct {
+  font-size: 0.78rem;
+  font-weight: 550;
+  color: var(--ink-muted);
+  min-width: 3.1ch;
+  text-align: right;
+}
+
+.scoreboard-bar-track {
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(30, 25, 22, 0.075);
+  overflow: hidden;
+}
+
+.scoreboard-bar-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-pill);
+  background-color: var(--row-color, var(--brass));
+  opacity: 0.88;
+  transition: width 420ms var(--ease-out);
 }
 
 /* ==========================================================================
@@ -1162,7 +1402,9 @@ img {
     width: min(100%, 420px);
   }
 
-  .participants-panel {
+  .participants-panel,
+  .scoreboard-panel {
+    width: 100%;
     max-width: 580px;
     margin: 0 auto;
   }
@@ -1251,6 +1493,61 @@ img {
 
   .row-action-btn {
     padding: 0.45rem;
+  }
+
+  .scoreboard-header {
+    padding: 0.95rem 0.9rem 0.65rem;
+    gap: 0.45rem;
+  }
+
+  .scoreboard-header .panel-title-group {
+    gap: 0.4rem;
+    flex-wrap: nowrap;
+  }
+
+  .scoreboard-header .panel-title {
+    font-size: 1.12rem;
+    white-space: nowrap;
+  }
+
+  .scoreboard-header .panel-count {
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .scoreboard-header .subtle-text-btn {
+    padding: 0.3rem 0.48rem;
+    font-size: 0.78rem;
+    gap: 0.28rem;
+  }
+
+  .scoreboard-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+    padding: 0.62rem 0.9rem;
+    gap: 0.5rem;
+  }
+
+  .scoreboard-rank {
+    min-width: 32px;
+    height: 24px;
+    font-size: 0.76rem;
+  }
+
+  .scoreboard-avatar {
+    width: 26px;
+    height: 26px;
+  }
+
+  .scoreboard-name {
+    font-size: 0.86rem;
+  }
+
+  .scoreboard-wins {
+    font-size: 0.8rem;
+  }
+
+  .scoreboard-pct {
+    font-size: 0.75rem;
   }
 
   .winner-dialog {
